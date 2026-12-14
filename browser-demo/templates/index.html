@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transport enquiry demo</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #18283b; background: #f3f6f8; }
+    body { margin: 0; padding: 32px 18px; }
+    main { max-width: 650px; margin: auto; background: white; border: 1px solid #dae2e9; border-radius: 12px; padding: clamp(20px, 5vw, 36px); }
+    h1 { margin: 0 0 10px; font-size: 1.7rem; }
+    p { line-height: 1.5; }
+    .note { background: #eef4f7; padding: 12px; border-radius: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin: 22px 0; }
+    label { display: block; font-weight: 600; }
+    input { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 10px; border: 1px solid #9fadb9; border-radius: 5px; font: inherit; }
+    button, .button { display: inline-block; padding: 10px 15px; border-radius: 5px; border: 1px solid #165176; background: #165176; color: white; font: inherit; cursor: pointer; text-decoration: none; }
+    button.secondary, .button { background: white; color: #165176; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .result { margin: 20px 0; padding: 14px; border-left: 4px solid #b75d28; background: #fff5ea; overflow-wrap: anywhere; }
+    .success { border-color: #28784f; background: #eaf7ef; }
+    .small { color: #526273; font-size: .86rem; overflow-wrap: anywhere; }
+    .field-error { color: #a03625; font-size: .9rem; }
+  </style>
+</head>
+<body><main>
+  <h1>Transport enquiry demo</h1>
+  <p>Try a fictional transport request with synthetic details.</p>
+  <p class="note"><strong>Demonstration only.</strong> The price uses an invented rule and is not a real transport quotation.</p>
+  {% if result %}
+    <section class="result{% if result.success %} success{% endif %}" role="status" aria-live="polite">
+      {% if result.success %}
+        <strong>{% if result.replayed %}Existing request found{% else %}Request recorded{% endif %}</strong>
+        <p>Reference: {{ result.request.reference }}<br>Status: {{ result.request.status }}<br>Example price: €{{ result.request.price_eur }}</p>
+        <p>Invented demonstration price — not a real transport quotation.</p>
+      {% else %}
+        <strong>Request not confirmed</strong><p>{{ result.message }}</p>
+        {% if result.fields %}<ul>{% for field, error in result.fields.items() %}<li>{{ field }}: {{ error }}</li>{% endfor %}</ul>{% endif %}
+      {% endif %}
+    </section>
+  {% endif %}
+  <form method="post">
+    <input type="hidden" name="submission_key" value="{{ values.submission_key }}">
+    <div class="grid">
+      <label>Collection postcode<input name="pickup_postcode" inputmode="numeric" value="{{ values.pickup_postcode }}" required></label>
+      <label>Delivery postcode<input name="delivery_postcode" inputmode="numeric" value="{{ values.delivery_postcode }}" required></label>
+      <label>Collection date<input name="collection_date" type="date" value="{{ values.collection_date }}" required></label>
+      <label>Shipment weight (kg)<input name="weight_kg" type="number" step="0.01" value="{{ values.weight_kg }}" required></label>
+    </div>
+    <div class="actions"><button type="button" class="secondary" id="sample">Fill sample</button><button type="submit">Submit request</button><a href="/" class="button">New request</a></div>
+  </form>
+  <p class="small">Submission key: {{ values.submission_key }}<br>To retry, keep the displayed details and key. Choose “New request” for a different enquiry.</p>
+</main>
+<script>
+  document.getElementById('sample').addEventListener('click', () => {
+    document.querySelector('[name=pickup_postcode]').value = '10115';
+    document.querySelector('[name=delivery_postcode]').value = '20095';
+    document.querySelector('[name=collection_date]').value = '{{ tomorrow }}';
+    document.querySelector('[name=weight_kg]').value = '100';
+  });
+</script>
+</body></html>

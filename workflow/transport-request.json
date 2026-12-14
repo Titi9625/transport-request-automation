@@ -1,0 +1,110 @@
+{
+  "name": "Transport request demo (local)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "transport-request",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "ec1dc2e8-2860-4c46-856d-beb018f8b375",
+      "name": "Receive enquiry",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "transport-request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/requests",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 5000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "127b3206-75ea-43c2-a230-a222a3f82112",
+      "name": "Call Python API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Preserve real API status codes; never turn an unavailable API into success.\nconst result = $input.first().json;\nconst status = Number(result.statusCode);\nconst body = result.body;\nif (!Number.isInteger(status)) {\n  return [{ json: { status_code: 503, body: { ok: false, error: { code: 'api_unavailable', message: 'The demo API could not be reached. Retry with the same submission key.' } } } }];\n}\nif (!body || typeof body !== 'object' || typeof body.ok !== 'boolean' || ((status >= 200 && status < 300) !== body.ok)) {\n  return [{ json: { status_code: 502, body: { ok: false, error: { code: 'unexpected_api_response', message: 'The demo API returned an unexpected response. The result is unknown; retry with the same submission key.' } } } }];\n}\nreturn [{ json: { status_code: status, body } }];"
+      },
+      "id": "f47f70a0-d33d-46bc-90e2-267357217cab",
+      "name": "Check API result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.body.ok }}",
+              "operation": "equal",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "9dd71f90-ff10-4016-9756-653857785067",
+      "name": "Successful request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [720, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.status_code }}"
+        }
+      },
+      "id": "9b01e250-ae0a-4e53-9c41-29671e084457",
+      "name": "Return confirmation",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [960, -100]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.status_code }}"
+        }
+      },
+      "id": "8c5e2ef1-5a93-4c9b-9cc3-36b8a50be50a",
+      "name": "Return failure",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [960, 100]
+    }
+  ],
+  "connections": {
+    "Receive enquiry": { "main": [[{ "node": "Call Python API", "type": "main", "index": 0 }]] },
+    "Call Python API": { "main": [[{ "node": "Check API result", "type": "main", "index": 0 }]] },
+    "Check API result": { "main": [[{ "node": "Successful request?", "type": "main", "index": 0 }]] },
+    "Successful request?": { "main": [[{ "node": "Return confirmation", "type": "main", "index": 0 }], [{ "node": "Return failure", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}
